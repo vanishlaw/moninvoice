@@ -1,0 +1,19 @@
+{
+  "name": "moninvoice",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Capture invoices and upload them to a fixed OneDrive folder",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run test/unit",
+    "test:e2e": "npm run build && node test/e2e/run.mjs",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {"@azure/msal-browser":"^5.32.0","pdf-lib":"^1.17.1"},
+  "devDependencies": {"playwright-core":"^1.66.1","typescript":"^7.1.2","vite":"^8.4.6","vitest":"^5.1.2"}
+}

@@ -1,0 +1,83 @@
+import { h } from './dom';
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+export function toast(message: string): void {
+  const element = document.getElementById('toast')!;
+  element.textContent = message;
+  element.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => element.classList.remove('visible'), 3000);
+}
+
+/** Opens a modal that resolves when `close` is called, or with `onEscape`. */
+export function modal<T>(
+  className: string,
+  onEscape: T,
+  content: (close: (value: T) => void) => HTMLElement[],
+): Promise<T> {
+  return new Promise((resolve) => {
+    const dialog = h('dialog', { className });
+    const close = (value: T) => {
+      if (!dialog.isConnected) return;
+      dialog.close();
+      dialog.remove();
+      resolve(value);
+    };
+    dialog.append(...content(close));
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      close(onEscape);
+    });
+    // Chrome skips "cancel" when Escape or Back is pressed twice.
+    dialog.addEventListener('close', () => close(onEscape));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
+export function ask(question: string, yes: string, no: string, fileName?: string): Promise<boolean> {
+  return modal('message', false, (close) => [
+    h('p', { textContent: question }),
+    ...(fileName ? [h('p', { className: 'file-name', dir: 'auto', textContent: fileName })] : []),
+    h(
+      'div',
+      { className: 'buttons' },
+      h('button', { textContent: no, onclick: () => close(false) }),
+      h('button', { className: 'primary', textContent: yes, onclick: () => close(true) }),
+    ),
+  ]);
+}
+
+export function tell(message: string, fileNames: string[] = []): Promise<void> {
+  return modal<void>('message', undefined, (close) => [
+    h('p', { textContent: message }),
+    ...fileNames.map((name) => h('p', { className: 'file-name', dir: 'auto', textContent: name })),
+    h(
+      'div',
+      { className: 'buttons' },
+      h('button', { className: 'primary', textContent: 'OK', onclick: () => close() }),
+    ),
+  ]);
+}
+
+export function noteField(): HTMLInputElement {
+  return h('input', {
+    type: 'text',
+    className: 'note',
+    dir: 'auto',
+    maxLength: 40,
+    placeholder: 'Vendor / note (optional)',
+    ariaLabel: 'Vendor / note (optional)',
+    autocomplete: 'off',
+    enterKeyHint: 'done',
+  });
+}
+
+export const askDuplicate = (fileName: string) =>
+  ask(
+    'Looks like this file was already uploaded – upload again?',
+    'Upload again',
+    'Skip',
+    fileName,
+  );
