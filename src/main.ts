@@ -66,7 +66,7 @@ async function reportStorageProblems(work: () => Promise<void>): Promise<void> {
     await work();
   } catch (error) {
     console.error(error);
-    await tell('This device could not store the file, so it was NOT saved. Free some space and try again.');
+    await tell('The file could not be read or stored on this device, so it was NOT saved. Check that it opens and that there is free space, then try again.');
   }
 }
 
@@ -119,9 +119,18 @@ function enableDrop(): void {
     depth = 0;
     mark(false);
     const files = [...(event.dataTransfer?.files ?? [])];
-    if (!files.length || access() !== 'ready') return;
-    if (intakeOpen) toast('Finish the open invoice first, then drop the file again');
-    else void reportStorageProblems(() => takeFiles(files));
+    if (access() !== 'ready') return;
+    if (!files.length) {
+      // Some mail programs and web pages hand over a link instead of the file.
+      void tell(
+        'The program you dragged from did not pass on a file. Save the file to your computer first, then drag it from there.',
+      );
+    } else if (intakeOpen) toast('Finish the open invoice first, then drop the file again');
+    else {
+      // Reading takes a while when OneDrive has to download the file first.
+      toast('Reading file…');
+      void reportStorageProblems(() => takeFiles(files));
+    }
   });
 }
 

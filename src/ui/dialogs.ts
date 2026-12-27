@@ -5,9 +5,11 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 export function toast(message: string): void {
   const element = document.getElementById('toast')!;
   element.textContent = message;
-  element.classList.add('visible');
+  // Reopened each time, which puts it above any open dialog.
+  element.hidePopover();
+  element.showPopover();
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => element.classList.remove('visible'), 3000);
+  toastTimer = setTimeout(() => element.hidePopover(), 3000);
 }
 
 /** Opens a modal that resolves when `close` is called, or with `onEscape`. */

@@ -67,7 +67,8 @@ button.quiet { background: none; border-color: transparent; color: var(--muted);
 .action { min-height: 84px; font-size: 1.25rem; border-radius: 18px; }
 
 .drop-zone { display: none; }
-@media (hover: hover) and (pointer: fine) {
+/* "any-pointer": laptops with a touchscreen report touch as the main pointer. */
+@media (hover: hover) and (pointer: fine), (any-pointer: fine) and (min-width: 600px) {
   .actions { grid-template-columns: 1fr 1fr; }
   .drop-zone {
     display: grid;
@@ -166,8 +167,4 @@ dialog.message { width: min(420px, calc(100% - 32px)); }
   background: var(--navy);
   border: 1px solid rgb(255 255 255 / 25%);
   border-radius: 999px;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.2s, visibility 0.2s;
 }
-#toast.visible { opacity: 1; visibility: visible; }

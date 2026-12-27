@@ -1,6 +1,6 @@
 // Drives the built app in real Chrome. Run with: npm run test:e2e
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -60,6 +60,21 @@ async function choose(page, files) {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choose file' }).click();
   await (await chooser).setFiles(files);
+}
+
+/** A real browser drag, unlike a synthetic drop event. */
+async function drag(page, files) {
+  const session = await page.context().newCDPSession(page);
+  const items = files.length ? [] : [{ mimeType: 'text/uri-list', data: 'https://mail.example/1' }];
+  const box = await page.locator('.drop-zone').boundingBox();
+  for (const type of ['dragEnter', 'dragOver', 'drop']) {
+    await session.send('Input.dispatchDragEvent', {
+      type,
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+      data: { items, files, dragOperationsMask: 1 },
+    });
+  }
 }
 
 async function until(check, what) {
@@ -128,6 +143,29 @@ const tests = {
     await until(() => microsoft.files.length === 2, 'two uploads');
     await status(page, '✓ uploaded').nth(1).waitFor();
     await page.screenshot({ path: `${SHOTS}/desktop.png` });
+    return app;
+  },
+
+  async 'dragging works on a touchscreen laptop, and a drag without a file is explained'() {
+    // Touch as the main pointer, with a mouse also present.
+    const hybrid =
+      'primaryPointerType=2,availablePointerTypes=6,primaryHoverType=1,availableHoverTypes=3';
+    const app = await openApp({ context: { args: [`--blink-settings=${hybrid}`] } });
+    const { page, microsoft } = app;
+    assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), true);
+    await page.locator('.drop-zone').waitFor();
+    await drag(page, []);
+    await page.getByText('did not pass on a file').waitFor();
+    await page.getByRole('button', { name: 'OK' }).click();
+    const file = join(await mkdtemp(join(tmpdir(), 'moninvoice-')), 'dragged.pdf');
+    await writeFile(file, '%PDF-1.4 dragged');
+    await drag(page, [file]);
+    await page.getByRole('heading', { name: 'Upload 1 file' }).waitFor();
+    await drag(page, [file]);
+    await page.locator('#toast:popover-open', { hasText: 'Finish the open invoice first' }).waitFor();
+    await upload(page);
+    await status(page, '✓ uploaded').waitFor();
+    assert.match(microsoft.files[0].name, /_upload_dragged\.pdf$/);
     return app;
   },
 
