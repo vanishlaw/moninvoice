@@ -1,11 +1,13 @@
-import { addHeld, releaseHeld, removeHeld } from '../lib/db';
+import { addHeld, releaseHeld, removeHeld, renameHeld } from '../lib/db';
 import { buildFileName, sha256 } from '../lib/files';
 import { toPage, toPdf } from '../lib/pdf';
-import { ask, modal, tell } from './dialogs';
+import { ask, askNote, modal, tell, toast } from './dialogs';
 import { h, plural } from './dom';
 
 interface Shot {
   id: number;
+  time: number;
+  note: string;
   thumbnail: string;
 }
 
@@ -50,10 +52,12 @@ export async function snapSeries(): Promise<void> {
       const count = h('strong', { role: 'status' });
       const strip = h('ul', { className: 'strip' });
       const shutter = h('button', { className: 'shutter', ariaLabel: 'Take photo', disabled: true });
+      const details = h('button', { className: 'details-button', textContent: '✎ Add details' });
       const done = h('button', { className: 'primary', textContent: 'Done', onclick: () => close() });
       video.onplaying = () => (shutter.disabled = false);
 
       const show = () => {
+        details.disabled = !shots.length;
         count.textContent = shots.length ? plural(shots.length, 'invoice') : 'Each photo is a separate invoice';
         strip.replaceChildren(
           ...shots.map((shot, index) =>
@@ -99,11 +103,22 @@ export async function snapSeries(): Promise<void> {
           });
       };
 
+      details.onclick = async () => {
+        await saving;
+        const shot = shots.at(-1);
+        if (!shot) return;
+        const note = await askNote(shot.note);
+        if (note === null) return;
+        await renameHeld(shot.id, buildFileName({ source: 'camera', time: shot.time, note }));
+        shot.note = note;
+        toast('Details added to the last photo');
+      };
+
       show();
       return [
         h('div', { className: 'series-top' }, count, done),
         video,
-        h('div', { className: 'series-bottom' }, strip, shutter),
+        h('div', { className: 'series-bottom' }, strip, shutter, details),
       ];
     });
   } finally {
@@ -127,5 +142,5 @@ async function store(frame: ImageBitmap, time: number): Promise<Shot> {
     status: 'held',
     blob,
   });
-  return { id, thumbnail: URL.createObjectURL(page.jpeg) };
+  return { id, time, note: '', thumbnail: URL.createObjectURL(page.jpeg) };
 }

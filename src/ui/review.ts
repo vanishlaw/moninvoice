@@ -1,6 +1,6 @@
 import { isKnownHash, queueFromInbox, removeFromInbox, type InboxItem } from '../lib/db';
 import { buildFileName, contentType, isAccepted, sha256 } from '../lib/files';
-import { askDuplicate, modal, noteField, tell, toast } from './dialogs';
+import { askDuplicate, modal, optionalNote, tell, toast } from './dialogs';
 import { h, plural } from './dom';
 
 const COUNTDOWN_SECONDS = 5;
@@ -60,11 +60,12 @@ export async function reviewInbox(inbox: InboxItem[]): Promise<void> {
 
 /** Resolves with the note, or null if the user cancelled. */
 async function showSheet(items: InboxItem[], automatic: boolean): Promise<string | null> {
-  const note = noteField();
   let timer: ReturnType<typeof setInterval> | undefined;
   let onHidden: (() => void) | undefined;
 
   const value = await modal<string | null>('sheet', null, (close) => {
+    let pause = () => {};
+    const { button, input: note } = optionalNote(() => pause());
     const upload = h('button', {
       className: 'primary',
       textContent: 'Upload',
@@ -83,13 +84,11 @@ async function showSheet(items: InboxItem[], automatic: boolean): Promise<string
         if (left > 0) show();
         else close(note.value);
       }, 1000);
-      const pause = () => {
+      pause = () => {
         clearInterval(timer);
         timer = undefined;
         upload.textContent = 'Upload';
       };
-      note.addEventListener('pointerdown', pause);
-      note.addEventListener('input', pause);
       onHidden = () => {
         if (document.hidden && timer !== undefined) close(note.value);
       };
@@ -103,7 +102,7 @@ async function showSheet(items: InboxItem[], automatic: boolean): Promise<string
         { className: 'names' },
         ...items.map((item) => h('li', { dir: 'auto', textContent: item.name })),
       ),
-      note,
+      button,
       h(
         'div',
         { className: 'buttons' },

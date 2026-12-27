@@ -1,7 +1,7 @@
 import { addPage, clearPages, isKnownHash, listPages, queueFromPages, removePage } from '../lib/db';
 import { buildFileName, sha256 } from '../lib/files';
 import { toPage, toPdf } from '../lib/pdf';
-import { ask, askDuplicate, modal, noteField, tell } from './dialogs';
+import { ask, askDuplicate, modal, optionalNote, tell } from './dialogs';
 import { h, plural } from './dom';
 
 /** Shrinks and stores new shots right away: Android may close the page at any time. */
@@ -27,7 +27,7 @@ export async function editPages(takePhotos: () => Promise<File[]>): Promise<void
   await modal<void>('sheet camera', undefined, (close) => {
     const title = h('h2');
     const strip = h('ul', { className: 'strip' });
-    const note = noteField();
+    const note = optionalNote();
     const add = h('button', { textContent: '＋ Add page' });
     const save = h('button', { className: 'primary', textContent: 'Save' });
     const discard = h('button', { className: 'quiet', textContent: 'Discard' });
@@ -75,12 +75,12 @@ export async function editPages(takePhotos: () => Promise<File[]>): Promise<void
       const photos = await takePhotos();
       if (photos.length) await busy(() => storePhotos(photos), 'Adding page…');
     };
-    save.onclick = () => busy(() => savePages(note.value), 'Saving…');
+    save.onclick = () => busy(() => savePages(note.input.value), 'Saving…');
     discard.onclick = async () => {
       if (await ask('Discard these pages?', 'Discard', 'Keep')) await busy(clearPages);
     };
     void refresh();
-    return [title, strip, note, h('div', { className: 'buttons' }, add, save), discard];
+    return [title, strip, note.button, h('div', { className: 'buttons' }, add, save), discard];
   });
   releaseThumbnails();
 }

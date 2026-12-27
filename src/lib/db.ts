@@ -161,6 +161,12 @@ export const queueFromPages = (item: QueueItem) =>
 export const addHeld = (item: QueueItem) =>
   transact(['queue'], 'readwrite', async (s) => (await result(s('queue').add(item))) as number);
 
+export const renameHeld = (id: number, fileName: string) =>
+  transact(['queue'], 'readwrite', async (s) => {
+    const item = await result<QueueItem | undefined>(s('queue').get(id));
+    if (item?.status === 'held') s('queue').put({ ...item, fileName } satisfies QueueItem);
+  });
+
 export const removeHeld = (id: number) =>
   transact(['queue'], 'readwrite', async (s) => {
     const item = await result<QueueItem | undefined>(s('queue').get(id));

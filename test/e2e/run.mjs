@@ -112,6 +112,8 @@ const tests = {
     const app = await openApp();
     const { page, microsoft } = app;
     await choose(page, [pdfFile('חשבונית בזק.pdf')]);
+    assert.equal(await page.getByPlaceholder('Vendor / note (optional)').count(), 0);
+    await page.getByRole('button', { name: 'Add details' }).click();
     await page.getByPlaceholder('Vendor / note (optional)').fill('דצמבר');
     await page.screenshot({ path: `${SHOTS}/review.png` });
     await upload(page);
@@ -263,14 +265,20 @@ const tests = {
     await page.getByRole('button', { name: 'Delete invoice 2' }).click();
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await page.getByText('2 invoices', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Add details' }).click();
+    await page.getByPlaceholder('Vendor / note (optional)').fill('בזק');
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByText('Details added to the last photo').waitFor();
     assert.equal(microsoft.files.length, 0, 'nothing goes out while it can be deleted');
     await page.getByRole('button', { name: 'Done' }).click();
     await status(page, '✓ uploaded').nth(1).waitFor();
     assert.equal(microsoft.files.length, 2);
     for (const file of microsoft.files) {
-      assert.match(file.name, /_camera_photo( \d)?\.pdf$/);
       assert.equal((await PDFDocument.load(file.content)).getPageCount(), 1);
     }
+
+    assert.match(microsoft.files[0].name, /_camera_photo\.pdf$/);
+    assert.match(microsoft.files[1].name, /_camera_photo_בזק\.pdf$/);
 
     await page.getByRole('button', { name: 'Snap several' }).click();
     await shutter.click();
@@ -304,6 +312,21 @@ const tests = {
     assert.equal(microsoft.files[1].content.toString(), 'https://example.com/invoice/7\n');
     assert.equal(new URL(page.url()).search, '');
     assert.equal(microsoft.signIns, 1, 'stays signed in after Chrome is closed');
+    return app;
+  },
+
+  async 'adding details to a share stops the countdown'() {
+    const app = await openApp();
+    const { page, microsoft } = app;
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await share(page, { files: [pdfFile('a.pdf')] });
+    await page.getByRole('button', { name: 'Add details' }).click();
+    await page.waitForTimeout(6000);
+    assert.equal(microsoft.files.length, 0);
+    await page.getByPlaceholder('Vendor / note (optional)').fill('ACME');
+    await upload(page);
+    await until(() => microsoft.files.length === 1, 'upload');
+    assert.match(microsoft.files[0].name, /_share_a_ACME\.pdf$/);
     return app;
   },
 

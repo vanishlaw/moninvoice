@@ -63,7 +63,41 @@ export function tell(message: string, fileNames: string[] = []): Promise<void> {
   ]);
 }
 
-export function noteField(): HTMLInputElement {
+/** "Add details" button that turns into the note field. Most invoices need no note. */
+export function optionalNote(onOpen: () => void = () => {}) {
+  const input = noteField();
+  const button = h('button', { className: 'quiet', textContent: '✎ Add details' });
+  button.onclick = () => {
+    button.replaceWith(input);
+    input.focus();
+    onOpen();
+  };
+  return { button, input };
+}
+
+/** Resolves with the note, or null if the user cancelled. */
+export function askNote(current: string): Promise<string | null> {
+  return modal<string | null>('message', null, (close) => {
+    const input = noteField();
+    input.value = current;
+    input.autofocus = true;
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing) close(input.value);
+    });
+    return [
+      h('h2', { textContent: 'Details for the last photo' }),
+      input,
+      h(
+        'div',
+        { className: 'buttons' },
+        h('button', { textContent: 'Cancel', onclick: () => close(null) }),
+        h('button', { className: 'primary', textContent: 'Add', onclick: () => close(input.value) }),
+      ),
+    ];
+  });
+}
+
+function noteField(): HTMLInputElement {
   return h('input', {
     type: 'text',
     className: 'note',
