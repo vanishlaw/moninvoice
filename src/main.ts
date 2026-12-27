@@ -205,6 +205,19 @@ async function reportShare(): Promise<void> {
   }
 }
 
+/**
+ * The manifest already asks for portrait, but Android applies a changed
+ * manifest to an installed app only a day or more later. Chrome may refuse this call.
+ */
+function lockPortrait(): void {
+  const orientation = screen.orientation as ScreenOrientation & {
+    lock?(orientation: 'portrait'): Promise<void>;
+  };
+  const installedOnAndroid =
+    /Android/.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches;
+  if (installedOnAndroid) orientation?.lock?.('portrait').catch(() => {});
+}
+
 async function start(): Promise<void> {
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     navigator.serviceWorker
@@ -232,6 +245,7 @@ async function start(): Promise<void> {
     onAccessDenied: () => void render(),
   });
 
+  lockPortrait();
   await releaseHeld();
   await initAuth();
   await render();
