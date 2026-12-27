@@ -4,10 +4,10 @@
  */
 export const config = {
   /** Azure › App registrations › MonInvoice › Application (client) ID */
-  clientId: 'YOUR-CLIENT-ID',
+  clientId: '7e4a9879-0d06-4efa-a5b0-784a91b07da1',
 
   /** Azure › App registrations › MonInvoice › Directory (tenant) ID */
-  tenantId: 'YOUR-TENANT-ID',
+  tenantId: 'd15ea712-18d1-4f69-b4f8-825ca5a089c6',
 
   /** Microsoft 365 user names (UPN) that may use the app, in lower case. */
   allowedUsers: ['niv@vanishlaw.com'],

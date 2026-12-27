@@ -58,14 +58,13 @@ export class Microsoft {
         if (challenge !== login.challenge) this.unexpected.push('PKCE verifier mismatch');
         this.refreshTokenExpired = false;
       }
-      return this.#json(route, 200, this.#tokens(form.get('client_id'), login?.nonce));
+      return this.#json(route, 200, this.#tokens(url.pathname.split('/')[1], form.get('client_id'), login?.nonce));
     }
     return this.#json(route, 404, {});
   }
 
-  #tokens(clientId, nonce) {
+  #tokens(tenant, clientId, nonce) {
     const uid = createHash('md5').update(this.upn).digest('hex');
-    const tenant = '22222222-2222-4222-8222-222222222222';
     const now = Math.floor(Date.now() / 1000);
     const claims = {
       aud: clientId,
