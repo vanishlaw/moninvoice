@@ -6,13 +6,14 @@ import {
   signInError,
   trySignInAutomatically,
 } from './lib/auth';
-import { addToInbox, listInbox, listPages, listQueue } from './lib/db';
+import { addToInbox, listInbox, listPages, listQueue, releaseHeld } from './lib/db';
 import { isAccepted } from './lib/files';
 import { initQueue, processQueue, uploadingId } from './lib/queue';
 import { editPages, storePhotos } from './ui/camera';
 import { tell, toast } from './ui/dialogs';
 import { h, plural } from './ui/dom';
 import { renderHome } from './ui/home';
+import { snapSeries } from './ui/series';
 import { reviewInbox } from './ui/review';
 
 const app = document.getElementById('app')!;
@@ -79,6 +80,18 @@ const snap = () =>
     await processIntake();
   });
 
+const snapSeveral = () =>
+  reportStorageProblems(async () => {
+    if (intakeOpen) return;
+    intakeOpen = true;
+    try {
+      await snapSeries();
+    } finally {
+      intakeOpen = false;
+    }
+    await processIntake();
+  });
+
 const choose = () => reportStorageProblems(async () => takeFiles(await pick(fileInput)));
 
 async function takeFiles(files: File[]): Promise<void> {
@@ -140,7 +153,13 @@ async function render(): Promise<void> {
   updateHome = undefined;
 
   if (state === 'ready') {
-    updateHome = renderHome(app, { snap, choose, retry: () => void processQueue(), signIn: () => void signIn() });
+    updateHome = renderHome(app, {
+      snap,
+      snapSeries: snapSeveral,
+      choose,
+      retry: () => void processQueue(),
+      signIn: () => void signIn(),
+    });
     await refresh();
     return;
   }
@@ -213,6 +232,7 @@ async function start(): Promise<void> {
     onAccessDenied: () => void render(),
   });
 
+  await releaseHeld();
   await initAuth();
   await render();
   await reportShare();

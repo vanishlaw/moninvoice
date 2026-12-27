@@ -13,10 +13,13 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', {
 
 export interface HomeActions {
   snap(): void;
+  snapSeries(): void;
   choose(): void;
   retry(): void;
   signIn(): void;
 }
+
+const hint = (text: string) => h('small', { textContent: text });
 
 /** Builds the home screen once and returns a function that updates its list. */
 export function renderHome(root: HTMLElement, actions: HomeActions) {
@@ -29,7 +32,13 @@ export function renderHome(root: HTMLElement, actions: HomeActions) {
     h(
       'div',
       { className: 'actions' },
-      h('button', { className: 'action primary', onclick: actions.snap }, 'Snap invoice'),
+      h('button', { className: 'action primary', onclick: actions.snap }, 'Snap invoice', hint('One invoice, one or more pages')),
+      h(
+        'button',
+        { className: 'action series-action', onclick: actions.snapSeries },
+        'Snap several',
+        hint('Each photo is a separate invoice'),
+      ),
       h('button', { className: 'action', onclick: actions.choose }, 'Choose file'),
     ),
     h(
@@ -67,7 +76,7 @@ export function renderHome(root: HTMLElement, actions: HomeActions) {
 function row(item: QueueItem, uploading: boolean, retry: () => void): HTMLLIElement {
   const status = uploading
     ? '⏳ uploading'
-    : { done: '✓ uploaded', waiting: '⏳ waiting', failed: '✗ failed' }[item.status];
+    : { done: '✓ uploaded', held: '⏳ waiting', waiting: '⏳ waiting', failed: '✗ failed' }[item.status];
   return h(
     'li',
     { className: uploading ? 'waiting' : item.status },

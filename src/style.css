@@ -66,10 +66,13 @@ button.quiet { background: none; border-color: transparent; color: var(--muted);
 .actions { display: grid; gap: 12px; }
 .action { min-height: 84px; font-size: 1.25rem; border-radius: 18px; }
 
+.action small { display: block; font-size: 0.8125rem; font-weight: 400; opacity: 0.8; }
+
 .drop-zone { display: none; }
 /* "any-pointer": laptops with a touchscreen report touch as the main pointer. */
 @media (hover: hover) and (pointer: fine), (any-pointer: fine) and (min-width: 600px) {
   .actions { grid-template-columns: 1fr 1fr; }
+  .series-action { display: none; }
   .drop-zone {
     display: grid;
     place-content: center;
@@ -155,6 +158,47 @@ dialog.message { width: min(420px, calc(100% - 32px)); }
 .strip { display: flex; gap: 12px; overflow-x: auto; }
 .strip li { flex: none; display: grid; gap: 8px; }
 .strip img { width: 132px; height: 176px; object-fit: cover; border-radius: 10px; background: var(--border); }
+
+dialog.series {
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border-radius: 0;
+  color: #fff;
+  background: #000;
+}
+dialog.series[open] { grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; }
+/* "contain" shows exactly what the photo will include. */
+.series video { width: 100%; height: 100%; object-fit: contain; }
+.series-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+}
+.series-bottom {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
+}
+.series .strip { width: 100%; min-height: 80px; }
+.series .strip li { position: relative; }
+.series .strip img { width: 60px; height: 80px; }
+.series .strip button {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  padding: 0;
+  color: #fff;
+  font-size: 1.25rem;
+  background: rgb(0 0 0 / 35%);
+  border: 0;
+  border-radius: 10px;
+}
+.shutter { width: 76px; height: 76px; padding: 0; background: #fff; border: 5px solid #8a96a3; border-radius: 50%; }
 
 #toast {
   position: fixed;

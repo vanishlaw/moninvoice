@@ -26,7 +26,8 @@ export interface CameraPage {
   height: number;
 }
 
-export type QueueStatus = 'waiting' | 'failed' | 'done';
+/** "held": taken in a photo series that is still open, so it can be deleted. */
+export type QueueStatus = 'held' | 'waiting' | 'failed' | 'done';
 
 export interface QueueItem {
   id?: number;
@@ -155,6 +156,23 @@ export const queueFromPages = (item: QueueItem) =>
   transact(['pages', 'queue'], 'readwrite', (s) => {
     s('pages').clear();
     s('queue').add(item);
+  });
+
+export const addHeld = (item: QueueItem) =>
+  transact(['queue'], 'readwrite', async (s) => (await result(s('queue').add(item))) as number);
+
+export const removeHeld = (id: number) =>
+  transact(['queue'], 'readwrite', async (s) => {
+    const item = await result<QueueItem | undefined>(s('queue').get(id));
+    if (item?.status === 'held') s('queue').delete(id);
+  });
+
+/** Lets the photos of a series go out, also after a crash in the middle of it. */
+export const releaseHeld = () =>
+  transact(['queue'], 'readwrite', async (s) => {
+    for (const item of await result<QueueItem[]>(s('queue').getAll())) {
+      if (item.status === 'held') s('queue').put({ ...item, status: 'waiting' } satisfies QueueItem);
+    }
   });
 
 export const listQueue = () =>

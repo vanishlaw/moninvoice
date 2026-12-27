@@ -242,6 +242,53 @@ const tests = {
     return app;
   },
 
+  async 'a photo series becomes separate PDFs, without the deleted one, and survives a crash'() {
+    const app = await openApp({
+      context: {
+        viewport: { width: 412, height: 915 },
+        hasTouch: true,
+        isMobile: true,
+        args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+      },
+    });
+    const { page, microsoft } = app;
+    await page.screenshot({ path: `${SHOTS}/phone-home.png` });
+    const shutter = page.getByRole('button', { name: 'Take photo' });
+    await page.getByRole('button', { name: 'Snap several' }).click();
+    for (const count of ['1 invoice', '2 invoices', '3 invoices']) {
+      await shutter.click();
+      await page.getByText(count, { exact: true }).waitFor();
+    }
+    await page.screenshot({ path: `${SHOTS}/series.png` });
+    await page.getByRole('button', { name: 'Delete invoice 2' }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByText('2 invoices', { exact: true }).waitFor();
+    assert.equal(microsoft.files.length, 0, 'nothing goes out while it can be deleted');
+    await page.getByRole('button', { name: 'Done' }).click();
+    await status(page, '✓ uploaded').nth(1).waitFor();
+    assert.equal(microsoft.files.length, 2);
+    for (const file of microsoft.files) {
+      assert.match(file.name, /_camera_photo( \d)?\.pdf$/);
+      assert.equal((await PDFDocument.load(file.content)).getPageCount(), 1);
+    }
+
+    await page.getByRole('button', { name: 'Snap several' }).click();
+    await shutter.click();
+    await page.getByText('1 invoice', { exact: true }).waitFor();
+    await page.reload();
+    await until(() => microsoft.files.length === 3, 'photo from the interrupted series');
+    return app;
+  },
+
+  async 'without camera permission the series explains what to do'() {
+    const app = await openApp({ context: { viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true } });
+    await app.page.getByRole('button', { name: 'Snap several' }).click();
+    await app.page.getByText('The camera could not be opened').waitFor();
+    await app.page.getByRole('button', { name: 'OK' }).click();
+    await app.page.getByRole('button', { name: 'Snap several' }).waitFor();
+    return app;
+  },
+
   async 'share works with the app closed, without a tap, for files and links'() {
     const app = await openApp();
     const { microsoft } = app;

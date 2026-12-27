@@ -53,7 +53,7 @@ export async function processQueue(): Promise<void> {
 async function uploadPending(): Promise<void> {
   const tried = new Set<number>();
   while (navigator.onLine) {
-    const item = (await listQueue()).find((q) => q.status !== 'done' && !tried.has(q.id!));
+    const item = (await listQueue()).find((q) => (q.status === 'waiting' || q.status === 'failed') && !tried.has(q.id!));
     if (!item) return;
     tried.add(item.id!);
     if (!(await uploadOne(item))) return;

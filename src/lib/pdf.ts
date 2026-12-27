@@ -6,7 +6,7 @@ const JPEG_QUALITY = 0.85;
 const A4 = { short: 595.28, long: 841.89 };
 
 /** Shrinks a photo to a JPEG of at most 2000 px, upright as it was taken. */
-export async function toPage(photo: Blob): Promise<CameraPage> {
+export async function toPage(photo: Blob | ImageBitmap): Promise<CameraPage> {
   const bitmap = await createImageBitmap(photo, { imageOrientation: 'from-image' });
   try {
     const scale = Math.min(1, LONG_EDGE / Math.max(bitmap.width, bitmap.height));
